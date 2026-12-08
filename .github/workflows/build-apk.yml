@@ -10,6 +10,10 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
       - name: Build Debug APK
         run: ./gradlew assembleDebug
       - name: Upload APK
@@ -17,3 +21,4 @@ jobs:
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          
