@@ -1,0 +1,6 @@
+{
+  "name": "معلّمي",
+  "description": "Personal AI teacher that turns any PDF textbook into interactive lessons tailored to your hobbies, comprehension checks, quizzes, and streaks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

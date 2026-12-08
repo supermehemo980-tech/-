@@ -1,0 +1,182 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() <= 60 &&
+             data.age is int && data.age >= 7 && data.age <= 99 &&
+             data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 40 &&
+             data.hobbies is list && data.hobbies.size() <= 3 && (data.hobbies.size() == 0 || data.hobbies[0] is string) &&
+             data.challenges is list && data.challenges.size() <= 4 && (data.challenges.size() == 0 || data.challenges[0] is string) &&
+             data.onboardingCompleted is bool &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.lastStudyEpochDay is int && data.lastStudyEpochDay >= 0 &&
+             data.unlockedBadges is list && data.unlockedBadges.size() <= 10 && (data.unlockedBadges.size() == 0 || data.unlockedBadges[0] is string) &&
+             data.themeMode in ['WARM_PAPER', 'MIDNIGHT_STUDY', 'FOREST_CALM'] &&
+             data.accentStyle in ['EMERALD', 'INDIGO', 'AMBER', 'CORAL'] &&
+             data.buttonShape in ['PILL', 'ROUNDED', 'SHARP'] &&
+             data.fontScale in ['COMPACT', 'STANDARD', 'LARGE', 'EXTRA_LARGE'] &&
+             data.soundEnabled is bool &&
+             data.teacherPersona in ['LAYLA', 'HAKEEM', 'ZAID', 'NOOR'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserBook(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+             data.localPath is string && data.localPath.size() <= 500 &&
+             data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 5000 &&
+             data.processedPages is int && data.processedPages >= 0 && data.processedPages <= 5000 &&
+             data.totalLessons is int && data.totalLessons >= 1 && data.totalLessons <= 50 &&
+             data.readyLessons is int && data.readyLessons >= 0 && data.readyLessons <= 50 &&
+             data.processingComplete is bool &&
+             (!('thumbnailPath' in data) || (data.thumbnailPath is string && data.thumbnailPath.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserLesson(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 128 &&
+             data.lessonIndex is int && data.lessonIndex >= 1 && data.lessonIndex <= 100 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.startPage is int && data.startPage >= 1 && data.startPage <= 5000 &&
+             data.endPage is int && data.endPage >= 1 && data.endPage <= 5000 &&
+             data.topicFocus is string && data.topicFocus.size() >= 1 && data.topicFocus.size() <= 160 &&
+             data.ready is bool &&
+             data.explanationRead is bool &&
+             data.understandingPassed is bool &&
+             data.studentExplanation is string && data.studentExplanation.size() <= 2000 &&
+             data.understandingFeedback is string && data.understandingFeedback.size() <= 2000 &&
+             data.quizCompleted is bool &&
+             data.quizScore is int && data.quizScore >= 0 && data.quizScore <= 50 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 50 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.level is int && data.level >= 1 && data.level <= 500 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'name', 'age', 'grade', 'hobbies', 'challenges', 'onboardingCompleted', 'xp', 'coins', 'streakDays', 'lastStudyEpochDay', 'unlockedBadges', 'themeMode', 'accentStyle', 'buttonShape', 'fontScale', 'soundEnabled', 'teacherPersona', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'age', 'grade', 'hobbies', 'challenges', 'onboardingCompleted', 'xp', 'coins', 'streakDays', 'lastStudyEpochDay', 'unlockedBadges', 'themeMode', 'accentStyle', 'buttonShape', 'fontScale', 'soundEnabled', 'teacherPersona', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'age', 'grade', 'hobbies', 'challenges', 'onboardingCompleted', 'xp', 'coins', 'streakDays', 'lastStudyEpochDay', 'unlockedBadges', 'themeMode', 'accentStyle', 'buttonShape', 'fontScale', 'soundEnabled', 'teacherPersona', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /books/{bookId} {
+        allow get: if isOwner(userId) && isValidId(bookId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bookId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'fileName', 'localPath', 'pageCount', 'processedPages', 'totalLessons', 'readyLessons', 'processingComplete', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'fileName', 'localPath', 'pageCount', 'processedPages', 'totalLessons', 'readyLessons', 'processingComplete', 'thumbnailPath', 'createdAt', 'updatedAt']) &&
+                         isValidUserBook(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(bookId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidUserBook(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['processedPages', 'readyLessons', 'processingComplete', 'thumbnailPath', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(bookId);
+      }
+
+      match /lessons/{lessonId} {
+        allow get: if isOwner(userId) && isValidId(lessonId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(lessonId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'bookId', 'lessonIndex', 'title', 'startPage', 'endPage', 'topicFocus', 'ready', 'explanationRead', 'understandingPassed', 'studentExplanation', 'understandingFeedback', 'quizCompleted', 'quizScore', 'totalQuestions', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'bookId', 'lessonIndex', 'title', 'startPage', 'endPage', 'topicFocus', 'ready', 'explanationRead', 'understandingPassed', 'studentExplanation', 'understandingFeedback', 'quizCompleted', 'quizScore', 'totalQuestions', 'createdAt', 'updatedAt']) &&
+                         isValidUserLesson(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(lessonId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().bookId == existing().bookId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidUserLesson(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ready', 'explanationRead', 'understandingPassed', 'studentExplanation', 'understandingFeedback', 'quizCompleted', 'quizScore', 'totalQuestions', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(lessonId);
+      }
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'level', 'xp', 'streakDays', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'level', 'xp', 'streakDays', 'createdAt', 'updatedAt']) &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'level', 'xp', 'streakDays', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}

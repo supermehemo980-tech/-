@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student profile, learning preferences, visual customization, and gamification stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the student" },
+        "name": { "type": "string", "description": "Display name of the student" },
+        "age": { "type": "integer", "description": "Student age (7-99)" },
+        "grade": { "type": "string", "description": "Student grade or level" },
+        "hobbies": { "type": "array", "description": "Up to 3 student hobbies used for lesson analogies" },
+        "challenges": { "type": "array", "description": "Learning struggle keys" },
+        "onboardingCompleted": { "type": "boolean" },
+        "xp": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "lastStudyEpochDay": { "type": "integer" },
+        "unlockedBadges": { "type": "array" },
+        "themeMode": { "type": "string", "enum": ["WARM_PAPER", "MIDNIGHT_STUDY", "FOREST_CALM"] },
+        "accentStyle": { "type": "string", "enum": ["EMERALD", "INDIGO", "AMBER", "CORAL"] },
+        "buttonShape": { "type": "string", "enum": ["PILL", "ROUNDED", "SHARP"] },
+        "fontScale": { "type": "string", "enum": ["COMPACT", "STANDARD", "LARGE", "EXTRA_LARGE"] },
+        "soundEnabled": { "type": "boolean" },
+        "teacherPersona": { "type": "string", "enum": ["LAYLA", "HAKEEM", "ZAID", "NOOR"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "name", "age", "grade", "hobbies", "challenges", "onboardingCompleted", "xp", "coins", "streakDays", "lastStudyEpochDay", "unlockedBadges", "themeMode", "accentStyle", "buttonShape", "fontScale", "soundEnabled", "teacherPersona", "createdAt", "updatedAt"]
+    },
+    "UserBook": {
+      "title": "UserBook",
+      "description": "Uploaded PDF textbook metadata and progressive indexing state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "fileName": { "type": "string" },
+        "localPath": { "type": "string" },
+        "pageCount": { "type": "integer" },
+        "processedPages": { "type": "integer" },
+        "totalLessons": { "type": "integer" },
+        "readyLessons": { "type": "integer" },
+        "processingComplete": { "type": "boolean" },
+        "thumbnailPath": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "fileName", "localPath", "pageCount", "processedPages", "totalLessons", "readyLessons", "processingComplete", "createdAt", "updatedAt"]
+    },
+    "UserLesson": {
+      "title": "UserLesson",
+      "description": "Chapter/lesson inside an uploaded PDF book and its understanding/quiz progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bookId": { "type": "string" },
+        "lessonIndex": { "type": "integer" },
+        "title": { "type": "string" },
+        "startPage": { "type": "integer" },
+        "endPage": { "type": "integer" },
+        "topicFocus": { "type": "string" },
+        "ready": { "type": "boolean" },
+        "explanationRead": { "type": "boolean" },
+        "understandingPassed": { "type": "boolean" },
+        "studentExplanation": { "type": "string" },
+        "understandingFeedback": { "type": "string" },
+        "quizCompleted": { "type": "boolean" },
+        "quizScore": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "bookId", "lessonIndex", "title", "startPage", "endPage", "topicFocus", "ready", "explanationRead", "understandingPassed", "studentExplanation", "understandingFeedback", "quizCompleted", "quizScore", "totalQuestions", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Non-PII weekly study circle entry for leaderboard ranking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "level": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "level", "xp", "streakDays", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile and customization settings"
+    },
+    "/users/{userId}/books/{bookId}": {
+      "schema": { "$ref": "#/entities/UserBook" },
+      "description": "Books uploaded by the student"
+    },
+    "/users/{userId}/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/UserLesson" },
+      "description": "Lessons belonging to the student's uploaded books"
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Weekly leaderboard entries without PII"
+    }
+  }
+}
